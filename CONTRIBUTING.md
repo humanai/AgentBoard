@@ -33,11 +33,9 @@ Thanks for taking an interest in AgentBoard. Small, focused changes are easiest 
 
 ## Working with an AI coding assistant
 
-Give the assistant the repository root and a concrete task. For example:
+The repository root contains AGENTS.md with project-specific coding instructions. Read [docs/AI-DEVELOPMENT.md](docs/AI-DEVELOPMENT.md) for ready-to-copy prompts, a source map, behavior invariants, and verification commands. Use one focused task at a time and give the assistant observable acceptance criteria.
 
-> Read `README.md`, `CONTRIBUTING.md`, and the relevant files under `AgentBoard/src`. Fix the specified issue with the smallest maintainable change. Preserve existing behavior, add a focused regression test if needed, run the relevant test scripts and build, then summarize the files changed and verification results. Do not include local paths, private session data, or credentials in committed files.
-
-For larger work, ask for a short implementation plan first, then review each diff before asking the assistant to continue. Do not paste access tokens, private transcripts, or personal configuration files into prompts or tests.
+Ask the assistant to inspect the normal entry point and existing tests before editing. Review the diff and test results before committing. Do not paste access tokens, private transcripts, or personal configuration files into prompts or tests.
 
 ## Pull requests
 

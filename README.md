@@ -59,6 +59,10 @@ bash test-ipc.sh
 
 These tests cover state merging, startup snapshots, and local IPC. Some IPC tests may need to run in a normal macOS Terminal where local Unix sockets are permitted.
 
+### Visual preview
+
+The repository includes an [interactive web prototype](demo/index.html) with synthetic scenarios. After cloning the repository, open this file in a browser to explore the board concept and interactions. It is a prototype, while the native app uses its own SwiftUI and AppKit interface.
+
 ### Architecture
 
 AgentBoard is a native SwiftUI and AppKit application. Source-client hooks launch a small helper, which filters event fields and forwards them to the running app over a local Unix-domain socket. Provider adapters normalize Codex and WorkBuddy data into a shared event model. A state merger handles ordering, duplicate and delayed events, while the board UI displays the current state.
@@ -78,14 +82,12 @@ The app does not run a server or background agent. Task state is held in memory.
 | `AgentBoard/tests` | State, snapshot, hook, window, and IPC tests |
 | `AgentBoard/build.sh` | Native app build and signing |
 | `AgentBoard/AgentBoard.app` | Current arm64 release build |
-| `docs/` | Architecture, installation, product scope, and contribution guidance |
+| `docs/` | Architecture, hooks, product scope, AI-assisted development, and contribution guidance |
 | `demo/` | Static layout and interaction prototype |
 
 ### Continue development with an AI coding assistant
 
-Start by asking the assistant to read `README.md`, `CONTRIBUTING.md`, and `docs/ARCHITECTURE.md`. Then describe one small change, the expected behavior, and how to verify it. Ask the assistant to inspect relevant source and tests before editing, run the affected test scripts, and summarize changed files and any remaining limitations. Review the diff before committing.
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for a repeatable workflow.
+The repository includes an AI contribution guide with ready-to-copy prompts for feature work and bug fixes, a source map, behavior invariants, and test commands. Start with [AGENTS.md](AGENTS.md), then use [AI-assisted development](docs/AI-DEVELOPMENT.md) and [Contributing](CONTRIBUTING.md). These guides let an assistant navigate directly to the relevant code and tests for a focused task.
 
 ### Current scope and limitations
 
@@ -158,6 +160,10 @@ bash test-ipc.sh
 
 这些测试覆盖状态合并、启动快照和本地 IPC。部分 IPC 测试需要在允许本地 Unix 套接字通信的 macOS 终端中运行。
 
+### 界面预览
+
+仓库包含使用合成数据的[网页交互原型](demo/index.html)。克隆仓库后，可以用浏览器打开该文件，体验看板概念和交互。它是网页原型，原生应用使用独立的 SwiftUI 和 AppKit 界面。
+
 ### 架构
 
 AgentBoard 使用 SwiftUI 和 AppKit 构建。Codex 和 WorkBuddy 的 Hook 会启动一个轻量辅助程序，由它筛选事件字段，并通过本地 Unix 域套接字转发给正在运行的 AgentBoard。来源适配器会将两种客户端的数据转换为统一事件模型。状态合并器负责处理事件顺序、重复事件和延迟事件，界面则展示合并后的当前状态。
@@ -177,14 +183,12 @@ AgentBoard 使用 SwiftUI 和 AppKit 构建。Codex 和 WorkBuddy 的 Hook 会�
 | `AgentBoard/tests` | 状态、快照、Hook、窗口和 IPC 测试 |
 | `AgentBoard/build.sh` | 原生应用构建和签名 |
 | `AgentBoard/AgentBoard.app` | 当前 arm64 发布版应用 |
-| `docs/` | 架构、安装、产品范围和贡献指南 |
+| `docs/` | 架构、Hook、产品范围、AI 编码和贡献指南 |
 | `demo/` | 静态布局与交互原型 |
 
-### 如何使用 AI 编码助手继续开发
+### 使用 AI 编码助手继续开发
 
-可以先让 AI 编码助手阅读 `README.md`、`CONTRIBUTING.md` 和 `docs/ARCHITECTURE.md`，再描述一个范围明确的小改动、预期行为和验证方法。请它先检查相关源码与测试，再进行修改，运行受影响的测试脚本，并汇总改动文件和仍存在的限制。提交前先检查代码差异。
-
-可参阅[贡献指南](CONTRIBUTING.md)了解完整开发流程。
+仓库提供了面向 AI 编码的协作指南，包含可直接复制的功能和 Bug 提示词、源码导航、行为约定与测试命令。开始时先让助手阅读 [AGENTS.md](AGENTS.md)，再参考 [AI 编码指南](docs/AI-DEVELOPMENT.md)和[贡献指南](CONTRIBUTING.md)。助手可以根据任务直接定位相关代码和测试，不必先通读整个源码树。
 
 ### 当前范围和限制
 
