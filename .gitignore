@@ -1,0 +1,9 @@
+.DS_Store
+**/.DS_Store
+AgentBoard/.agentboard-build.*/
+AgentBoard/ModuleCache/
+AgentBoard/AgentBoard.app/
+release/
+*.xcuserstate
+.idea/
+.vscode/

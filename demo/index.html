@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ecf0f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111620" media="(prefers-color-scheme: dark)">
+  <title>Agent 副屏看板 · Wokyis M5 原型</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background: var(--page);
+      font-synthesis: none;
+      --page: #ecf0f5;
+      --surface: #fbfcff;
+      --control: #f7f9fc;
+      --selection: #e7edf6;
+      --hover: #edf2fb;
+      --text: #171c27;
+      --secondary: #505e73;
+      --line: #ccd5e1;
+      --soft-line: #dce3ec;
+      --accent: #285ab3;
+      --on-accent: #ffffff;
+      --focus: #285ab3;
+      --attention: #7e3e05;
+      --attention-surface: #fff1dc;
+      --attention-hover: #ffe8c5;
+      --attention-line: #e6c99f;
+      --attention-secondary: #694f30;
+      --attention-mark: #ffe0b2;
+      --running: #2455a4;
+      --done: #176446;
+      --codex-bg: #e1edff;
+      --codex-ink: #274d85;
+      --buddy-bg: #ece9fa;
+      --buddy-ink: #4c3777;
+      --shadow: 0 2px 4px #16294208, 0 18px 46px -25px #253c6455;
+      --row-height: clamp(64px, 5.4vw, 76px);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #111620;
+        --surface: #1b212d;
+        --control: #262e3b;
+        --selection: #2d3747;
+        --hover: #283345;
+        --text: #f2f5fc;
+        --secondary: #b1bdd1;
+        --line: #444f61;
+        --soft-line: #384353;
+        --accent: #9cc6ff;
+        --on-accent: #142337;
+        --focus: #b8d4ff;
+        --attention: #ffd191;
+        --attention-surface: #33281d;
+        --attention-hover: #443226;
+        --attention-line: #695137;
+        --attention-secondary: #dfc09e;
+        --attention-mark: #503b26;
+        --running: #9cc6ff;
+        --done: #a0e3ba;
+        --codex-bg: #2c3e5b;
+        --codex-ink: #c7dcff;
+        --buddy-bg: #403553;
+        --buddy-ink: #e4d6ff;
+        --shadow: 0 1px 3px #0003, 0 18px 46px -25px #000a;
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+    h1, h2, p { margin: 0; }
+
+    .workspace { width: min(960px, calc(100% - 64px)); margin-inline: auto; padding-block: 56px 32px; }
+    .page-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px 24px;
+      margin-bottom: 23px;
+    }
+    .eyebrow { margin-bottom: 8px; color: var(--secondary); font-size: .8125rem; font-weight: 600; }
+    h1 { font-size: clamp(1.625rem, 4.4vw, 2.625rem); line-height: 1.15; font-weight: 690; letter-spacing: -.045em; }
+    .control {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 7px 13px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--control);
+      font-size: .875rem;
+      font-weight: 620;
+    }
+    .control:hover { background: var(--hover); }
+    .control.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+    .control.primary:hover { filter: brightness(.91); }
+    .screen-icon { position: relative; width: 16px; height: 11px; border: 1.5px solid currentColor; border-radius: 2px; flex: none; }
+    .screen-icon::after { content: ""; position: absolute; bottom: -4px; left: 4px; right: 4px; height: 1.5px; background: currentColor; }
+
+    .board {
+      --board-inline: 25px;
+      padding: 23px var(--board-inline) 11px;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .board-header { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding-bottom: 16px; }
+    .board-title {
+      display: flex;
+      align-items: baseline;
+      gap: .5rem;
+      white-space: nowrap;
+      font-size: clamp(1.125rem, 2.9vw, 1.6875rem);
+      line-height: 1.1;
+      font-weight: 670;
+      letter-spacing: -.045em;
+    }
+    .pending-number {
+      font-size: 2.13em;
+      font-weight: 670;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--secondary);
+    }
+    .board.has-pending .pending-number { color: var(--attention); }
+    .board-header-actions { display: flex; align-items: center; gap: 16px; }
+    .totals { display: flex; align-items: stretch; gap: 13px; }
+    .total { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+    .total + .total { border-left: 1px solid var(--line); padding-left: 13px; }
+    .total strong { font-size: clamp(1.25rem, 2.65vw, 1.65rem); font-weight: 670; line-height: 1; font-variant-numeric: tabular-nums; }
+    .total span { color: var(--secondary); font-size: .8125rem; }
+    .total.running strong { color: var(--running); }
+    .total.done strong { color: var(--done); }
+    .exit-screen { min-height: 30px; padding: 4px 8px; white-space: nowrap; font-size: .75rem; color: var(--secondary); }
+    .board-notices {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px 10px;
+      margin-bottom: 7px;
+    }
+    .board-notices { display: none; }
+    .board.has-notices .board-notices { display: flex; min-height: 28px; }
+    .source-notice { color: var(--secondary); font-size: .8125rem; font-weight: 600; }
+    .overflow { min-height: 28px; padding: 4px 9px; background: var(--attention-surface); color: var(--attention); border-color: var(--attention-line); font-size: .8125rem; }
+    .overflow:hover { background: var(--attention-hover); }
+
+    .queue {
+      position: relative;
+      display: grid;
+      grid-auto-rows: var(--row-height);
+      row-gap: 5px;
+      align-content: start;
+      height: calc(4 * var(--row-height));
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      overflow: auto;
+      scrollbar-color: var(--secondary) transparent;
+      scrollbar-width: thin;
+      overscroll-behavior: contain;
+    }
+    .task {
+      display: grid;
+      grid-template-columns: 36px minmax(0, 1fr) max-content 12px;
+      align-items: center;
+      gap: 12px;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 4px 13px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      text-align: left;
+    }
+    .task:hover { background: var(--hover); }
+    .task:focus-visible { outline-offset: -3px; }
+    .queue .pending .task { background: var(--attention-surface); }
+    .queue .pending .task:hover { background: var(--attention-hover); }
+    .source-mark {
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: var(--codex-bg);
+      color: var(--codex-ink);
+      font-size: 1rem;
+      font-weight: 690;
+      line-height: 1;
+    }
+    .source-mark[data-source="WorkBuddy"] { background: var(--buddy-bg); color: var(--buddy-ink); }
+    .task-copy { display: grid; min-width: 0; gap: 4px; }
+    .task-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(1rem, 2.1vw, 1.375rem); line-height: 1.16; font-weight: 660; letter-spacing: -.025em; }
+    .task-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--secondary); font-size: .8125rem; line-height: 1.15; font-weight: 520; }
+    .pending .task-meta { color: var(--attention-secondary); }
+    .task-status { display: flex; align-items: center; gap: 6px; color: var(--secondary); font-size: .875rem; white-space: nowrap; font-weight: 650; }
+    .pending .task-status { color: var(--attention); }
+    .task[data-status="running"] .task-status { color: var(--running); }
+    .task[data-status="done"] .task-status { color: var(--done); }
+    .task-status i { display: grid; place-items: center; width: 1.28em; height: 1.28em; border-radius: 50%; font-style: normal; font-weight: 730; }
+    .pending .task-status i { background: var(--attention-mark); }
+    .chevron { justify-self: center; width: 6px; height: 6px; border-top: 1.5px solid var(--secondary); border-right: 1.5px solid var(--secondary); transform: rotate(45deg); }
+    .board-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 34px; color: var(--secondary); font-size: .75rem; }
+    .empty { align-self: center; padding-inline: 13px; color: var(--secondary); font-size: .875rem; }
+
+    .scenarios { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 14px; margin-top: 20px; }
+    .scenarios h2 { font-size: .875rem; font-weight: 650; }
+    .scene-controls { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 11px; background: var(--selection); }
+    .scene { flex: 1 0 auto; padding: 5px 10px; min-height: 32px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--secondary); font-size: .8125rem; font-weight: 600; }
+    .scene:hover { color: var(--text); }
+    .scene[aria-pressed="true"] { color: var(--text); background: var(--surface); border-color: var(--soft-line); box-shadow: 0 1px 2px #0001; }
+    .playback { display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+    .scene-info { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; color: var(--secondary); font-size: .8125rem; line-height: 1.5; }
+    .scene-info a { color: var(--accent); text-underline-offset: 3px; }
+
+    dialog {
+      width: min(438px, calc(100% - 24px));
+      max-height: calc(100% - 24px);
+      padding: 19px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 16px 50px #10192755;
+      background: var(--surface);
+      color: var(--text);
+    }
+    dialog::backdrop { background: #11192766; }
+    .dialog-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--secondary); font-size: .8125rem; font-weight: 630; }
+    .dismiss { min-width: 32px; min-height: 32px; border: 1px solid var(--line); border-radius: 8px; background: transparent; font-size: 1.125rem; }
+    .dismiss:hover { background: var(--hover); }
+    dialog h2 { margin-top: 8px; font-size: 1.45rem; line-height: 1.2; letter-spacing: -.03em; }
+    .dialog-meta { margin-top: 7px; color: var(--secondary); font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere; }
+    .dialog-message { margin-top: 13px; padding: 12px; border-radius: 9px; background: var(--hover); font-size: .9375rem; line-height: 1.55; }
+    .dialog-actions { display: flex; justify-content: end; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+
+    .screen-mode { background: var(--surface); }
+    .screen-mode .workspace { width: 100%; padding: 0; }
+    .screen-mode .page-heading, .screen-mode .scenarios, .screen-mode .scene-info { display: none; }
+    .screen-mode .board {
+      --board-inline: clamp(9px, 3.4vw, 48px);
+      --row-height: clamp(46px, 17dvh, 122px);
+      min-height: 100dvh;
+      padding-top: clamp(10px, 4dvh, 30px);
+      padding-bottom: 5px;
+      border: 0;
+      border-radius: 0;
+      box-shadow: none;
+    }
+    .screen-mode .task-name { font-size: clamp(1rem, 2.8vw, 2.2rem); }
+    .screen-mode .task-meta { font-size: clamp(.75rem, 1.8vw, 1.375rem); }
+    .screen-mode .task-status { font-size: clamp(.8125rem, 2.1vw, 1.5rem); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+    @media (max-width: 700px) {
+      .workspace { width: calc(100% - 30px); padding-top: 28px; }
+      .board { --board-inline: 13px; padding-top: 16px; border-radius: 17px; }
+      .board-header-actions { gap: 8px; }
+      .totals { gap: 7px; }
+      .total + .total { padding-left: 7px; }
+      .total span { font-size: .75rem; }
+      .playback { margin-inline-start: 0; }
+    }
+    @media (max-width: 530px) {
+      .board-header { gap: 8px; flex-wrap: wrap; }
+      .board-title { gap: .32rem; }
+      .pending-number { font-size: 1.8em; }
+      .task { grid-template-columns: 27px minmax(0, 1fr) max-content 9px; gap: 7px; padding-inline: 7px; }
+      .source-mark { width: 27px; height: 27px; font-size: .875rem; border-radius: 7px; }
+      .task-meta { font-size: .75rem; }
+      .task-status { gap: 3px; font-size: .8125rem; }
+      .scene-info { gap: 5px; }
+    }
+    @media (max-width: 420px) {
+      .workspace { width: calc(100% - 18px); }
+      .board { --board-inline: 8px; }
+      .board-header-actions { flex-wrap: wrap; }
+    }
+    @media (max-height: 440px) {
+      .screen-mode .board-header { padding-bottom: 8px; }
+      .screen-mode .board-footer { min-height: 25px; }
+      .screen-mode .board.has-notices { --row-height: clamp(44px, 14.5dvh, 64px); }
+      .screen-mode dialog { padding: 13px; }
+    }
+    @media (max-height: 350px) {
+      .screen-mode .board { --row-height: clamp(44px, 16.15dvh, 57px); padding-top: 8px; }
+    }
+    @media (prefers-contrast: more) {
+      .board, .control, .scene-controls { border-color: var(--secondary); }
+    }
+  </style>
+</head>
+<body>
+  <main class="workspace">
+    <header class="page-heading">
+      <div>
+        <p class="eyebrow">Wokyis M5 · 横屏原型</p>
+        <h1>Agent 副屏看板</h1>
+      </div>
+      <div class="page-action">
+        <button class="control" id="enter-screen" type="button">
+          <span class="screen-icon" aria-hidden="true"></span>副屏预览
+        </button>
+      </div>
+    </header>
+
+    <section class="board" id="board" aria-label="副屏看板">
+        <header class="board-header">
+          <h2 class="board-title" id="board-title"><strong class="pending-number" id="pending-total">0</strong><span>待处理</span></h2>
+          <div class="board-header-actions">
+            <div class="totals">
+              <div class="total running"><strong id="running-total">0</strong><span>运行中</span></div>
+              <div class="total done"><strong id="done-total">0</strong><span>已完成</span></div>
+            </div>
+            <button class="control exit-screen" id="exit-screen" type="button" hidden>退出预览</button>
+          </div>
+        </header>
+        <div class="board-notices">
+          <span class="source-notice" id="source-notice" hidden>WorkBuddy 已断开 · 当前状态待确认</span>
+          <button class="control overflow" id="overflow" type="button" aria-controls="queue" hidden></button>
+        </div>
+        <ul class="queue" id="queue" aria-label="任务列表"></ul>
+        <footer class="board-footer">
+          <span>模拟数据</span>
+          <span id="folded"></span>
+        </footer>
+    </section>
+
+    <section class="scenarios" aria-labelledby="scenarios-title">
+      <h2 id="scenarios-title">演示场景</h2>
+      <div class="scene-controls" role="group" aria-label="选择场景">
+        <button class="scene" type="button" data-scene="parallel" aria-pressed="true">并行工作</button>
+        <button class="scene" type="button" data-scene="overflow" aria-pressed="false">待处理积压</button>
+        <button class="scene" type="button" data-scene="completed" aria-pressed="false">最近完成</button>
+        <button class="scene" type="button" data-scene="offline" aria-pressed="false">来源断开</button>
+      </div>
+      <div class="playback">
+        <button class="control primary" id="play" type="button">播放演示</button>
+        <button class="control" id="reset" type="button">重置</button>
+      </div>
+    </section>
+    <div class="scene-info">
+      <p id="scene-description"></p>
+      <a href="?screen=1" target="_blank" rel="noopener">单独打开副屏模式 ↗</a>
+    </div>
+    <div class="sr-only" id="announcement" role="status"></div>
+  </main>
+
+  <dialog id="conversation" aria-labelledby="conversation-title">
+    <div class="dialog-top">
+      <span id="conversation-source"></span>
+      <button class="dismiss" id="dismiss" aria-label="关闭会话预览" type="button">×</button>
+    </div>
+    <h2 id="conversation-title"></h2>
+    <p class="dialog-meta" id="conversation-meta"></p>
+    <p class="dialog-message" id="conversation-message"></p>
+    <div class="dialog-actions">
+      <button class="control" id="back" type="button">返回看板</button>
+      <button class="control primary" id="resolve" type="button" hidden></button>
+    </div>
+  </dialog>
+
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const visibleRows = 4;
+    const statuses = {
+      approval: { label: "待审批", icon: "!", rank: 0 },
+      question: { label: "待回答", icon: "?", rank: 0 },
+      running: { label: "运行中", icon: "•", rank: 1 },
+      unknown: { label: "待确认", icon: "–", rank: 2 },
+      done: { label: "已完成", icon: "✓", rank: 3 }
+    };
+    const catalog = {
+      "WB-108": { source: "WorkBuddy", title: "汇总供应商报价", project: "采购计划", prompt: "需要读取报价附件中的合计金额。是否允许读取该文件？" },
+      "CX-042": { source: "Codex", title: "设计副屏任务看板", project: "副屏 App", prompt: "你希望待处理项按等待时间排序，还是按 Agent 分组？" },
+      "CX-037": { source: "Codex", title: "整理项目文档", project: "开发手册", prompt: "权限申请已提交，等待你在原会话中确认。" },
+      "WB-102": { source: "WorkBuddy", title: "汇总会议纪要", project: "周例会" },
+      "WB-110": { source: "WorkBuddy", title: "整理项目文档", project: "客户交付", prompt: "请确认这次交付要包含哪一版的项目计划。" },
+      "CX-049": { source: "Codex", title: "检查会话跳转", project: "副屏 App", prompt: "运行验证需要启动本地预览。是否允许？" },
+      "WB-112": { source: "WorkBuddy", title: "更新预算表", project: "财务计划", prompt: "需要写入更新后的预算草稿。是否允许？" },
+      "CX-051": { source: "Codex", title: "重跑页面测试", project: "界面改版", prompt: "需要运行本机浏览器验证。是否允许？" }
+    };
+    const scenes = {
+      parallel: {
+        description: "点开「待审批」或「待回答」，体验回到原会话。完成项点开后会收起。",
+        rows: [["WB-108", "approval"], ["CX-042", "question"], ["CX-037", "running"], ["WB-102", "done"]]
+      },
+      overflow: {
+        description: "六条任务需要你处理。向下滚动查看其余任务，也可以试点两个同名的「整理项目文档」。",
+        rows: [["WB-108", "approval"], ["CX-042", "question"], ["CX-037", "approval"], ["WB-110", "question"], ["CX-049", "approval"], ["WB-112", "approval"], ["CX-051", "running"], ["WB-102", "done"]]
+      },
+      completed: {
+        description: "较早完成的任务因空间不足收起。点开一条完成任务，返回后看看剩余任务如何补位。",
+        rows: [["WB-108", "done"], ["CX-042", "done"], ["WB-102", "done"], ["CX-037", "done"], ["WB-110", "done"], ["CX-049", "running"]]
+      },
+      offline: {
+        description: "WorkBuddy 的状态暂时无法确认，Codex 保持可用。点开断开的会话可体验打开失败反馈。",
+        offline: "WorkBuddy",
+        rows: [["WB-108", "unknown"], ["CX-042", "question"], ["CX-037", "running"], ["WB-102", "done"]]
+      }
+    };
+    const beats = [
+      { id: "WB-108", status: "running", message: "WorkBuddy 审批通过，恢复执行。" },
+      { id: "CX-037", status: "done", message: "Codex「整理项目文档」已完成。" },
+      { id: "WB-110", status: "question", message: "WorkBuddy 提出新问题，进入待处理队列。" },
+      { id: "CX-042", status: "running", message: "你在 Codex 回答了问题，任务恢复执行。" },
+      { id: "WB-108", status: "done", message: "WorkBuddy「汇总供应商报价」已完成。" },
+      { id: "CX-042", status: "done", message: "Codex「设计副屏任务看板」已完成。演示结束。" }
+    ];
+    const queue = byId("queue");
+    const board = byId("board");
+    const dialog = byId("conversation");
+    const sceneButtons = document.querySelectorAll(".scene");
+    const playButton = byId("play");
+    const description = byId("scene-description");
+    const overflowButton = byId("overflow");
+    let tasks = [];
+    let activeScene = "parallel";
+    let eventOrder = 0;
+    let beatIndex = 0;
+    let intervalId;
+    let activeTaskId;
+    let nativeFullscreen = false;
+
+    function makePart(tag, className, content) {
+      const part = document.createElement(tag);
+      part.className = className;
+      part.textContent = content;
+      return part;
+    }
+
+    function taskRow(task) {
+      const status = statuses[task.status];
+      const item = document.createElement("li");
+      item.classList.toggle("pending", status.rank === 0);
+      const button = makePart("button", "task", "");
+      button.type = "button";
+      button.dataset.task = task.id;
+      button.dataset.status = task.status;
+      button.setAttribute("aria-haspopup", "dialog");
+      button.title = task.title + " · " + task.source + " · " + task.project;
+      const mark = makePart("span", "source-mark", task.source === "Codex" ? "C" : "W");
+      mark.dataset.source = task.source;
+      mark.setAttribute("aria-hidden", "true");
+      const copy = makePart("span", "task-copy", "");
+      copy.append(
+        makePart("strong", "task-name", task.title),
+        makePart("span", "task-meta", task.source + " · " + task.project)
+      );
+      const state = makePart("span", "task-status", "");
+      const icon = makePart("i", "", status.icon);
+      icon.setAttribute("aria-hidden", "true");
+      state.append(icon, makePart("span", "", status.label));
+      const arrow = makePart("span", "chevron", "");
+      arrow.setAttribute("aria-hidden", "true");
+      button.append(mark, copy, state, arrow);
+      item.append(button);
+      return item;
+    }
+
+    function updateOverflow() {
+      const viewBottom = queue.getBoundingClientRect().bottom + 2;
+      const waiting = queue.querySelectorAll('[data-status="approval"], [data-status="question"]');
+      const below = Array.from(waiting).filter((row) => row.getBoundingClientRect().bottom > viewBottom).length;
+      overflowButton.hidden = below === 0;
+      overflowButton.textContent = "还有 " + below + " 条待处理 ↓";
+    }
+
+    function render({ toTop = false } = {}) {
+      const focusedTask = document.activeElement?.dataset.task;
+      const oldScroll = queue.scrollTop;
+      const remaining = tasks.filter((task) => !task.reviewed);
+      const done = remaining.filter((task) => task.status === "done")
+        .sort((a, b) => b.changedAt - a.changedAt);
+      const active = remaining.filter((task) => task.status !== "done")
+        .sort((a, b) => statuses[a.status].rank - statuses[b.status].rank || a.changedAt - b.changedAt);
+      const onScreenDone = done.slice(0, Math.max(0, visibleRows - active.length));
+      const shown = [...active, ...onScreenDone];
+      queue.replaceChildren(...shown.map(taskRow));
+      if (!shown.length) queue.append(makePart("li", "empty", "当前没有需要显示的任务"));
+      queue.scrollTop = toTop ? 0 : oldScroll;
+      const pendingCount = active.filter((task) => statuses[task.status].rank === 0).length;
+      byId("pending-total").textContent = pendingCount;
+      board.classList.toggle("has-pending", pendingCount > 0);
+      byId("running-total").textContent = active.filter((task) => task.status === "running").length;
+      byId("done-total").textContent = done.length;
+      const foldedCount = done.length - onScreenDone.length;
+      byId("folded").textContent = foldedCount ? "已收起 " + foldedCount + " 条较早完成任务" : "";
+      const isOffline = Boolean(scenes[activeScene].offline);
+      byId("source-notice").hidden = !isOffline;
+      board.classList.toggle("has-notices", isOffline || pendingCount > visibleRows);
+      if (focusedTask) focusTask(focusedTask);
+      updateOverflow();
+    }
+
+    function focusTask(id) {
+      const task = queue.querySelector('[data-task="' + id + '"]');
+      (task || byId("board-title")).focus({ preventScroll: true });
+    }
+
+    function announce(message) {
+      byId("announcement").textContent = message;
+    }
+
+    function stopPlayback() {
+      clearInterval(intervalId);
+      intervalId = undefined;
+      playButton.textContent = beatIndex === beats.length ? "重播演示" : beatIndex ? "继续播放" : "播放演示";
+    }
+
+    function selectScene(key) {
+      beatIndex = 0;
+      stopPlayback();
+      activeScene = key;
+      eventOrder = 0;
+      tasks = scenes[key].rows.map(([id, status]) => ({
+        ...catalog[id], id, status, changedAt: ++eventOrder, reviewed: false
+      }));
+      for (const button of sceneButtons) {
+        button.setAttribute("aria-pressed", String(button.dataset.scene === key));
+      }
+      description.textContent = scenes[key].description;
+      render({ toTop: true });
+      announce(scenes[key].description);
+    }
+
+    function changeStatus(id, status) {
+      let task = tasks.find((entry) => entry.id === id);
+      if (!task) {
+        task = { ...catalog[id], id };
+        tasks.push(task);
+      }
+      Object.assign(task, { status, changedAt: ++eventOrder, reviewed: false });
+      render({ toTop: statuses[status].rank === 0 });
+    }
+
+    function advancePlayback() {
+      const step = beats[beatIndex++];
+      changeStatus(step.id, step.status);
+      description.textContent = step.message;
+      announce(step.message);
+      if (beatIndex === beats.length) stopPlayback();
+    }
+
+    function togglePlayback() {
+      if (intervalId !== undefined) {
+        stopPlayback();
+        return;
+      }
+      if (activeScene !== "parallel" || beatIndex === beats.length) selectScene("parallel");
+      playButton.textContent = "暂停演示";
+      advancePlayback();
+      if (beatIndex < beats.length) intervalId = setInterval(advancePlayback, 3000);
+    }
+
+    function openConversation(id) {
+      const task = tasks.find((entry) => entry.id === id);
+      if (!task) return;
+      stopPlayback();
+      activeTaskId = id;
+      const isPending = statuses[task.status].rank === 0;
+      const canOpen = scenes[activeScene].offline !== task.source;
+      byId("conversation-source").textContent = canOpen ? task.source + " · 原会话模拟" : "未能打开会话";
+      byId("conversation-title").textContent = task.title;
+      byId("conversation-meta").textContent = task.project + " · 会话 " + task.id + " · " + statuses[task.status].label;
+      const messages = {
+        running: "任务正在运行。你可以返回看板继续观察。",
+        done: "这一轮任务已完成。返回看板后，这条记录会收起。"
+      };
+      byId("conversation-message").textContent = canOpen
+        ? (isPending ? task.prompt : messages[task.status])
+        : "WorkBuddy 当前断开。这条任务会保留在看板上。";
+      byId("resolve").hidden = !canOpen || !isPending;
+      byId("resolve").textContent = task.status === "approval" ? "模拟允许并继续" : "模拟回答并继续";
+      dialog.showModal();
+      if (canOpen && task.status === "done") {
+        task.reviewed = true;
+        render();
+        announce(task.title + "已查看");
+      }
+    }
+
+    function setScreenMode(enabled) {
+      document.documentElement.classList.toggle("screen-mode", enabled);
+      byId("exit-screen").hidden = !enabled;
+      if (!enabled) byId("enter-screen").focus({ preventScroll: true });
+      updateOverflow();
+    }
+
+    byId("enter-screen").addEventListener("click", async () => {
+      setScreenMode(true);
+      try {
+        await document.documentElement.requestFullscreen();
+        nativeFullscreen = true;
+      } catch {
+        // The immersive layout also works in an embedded preview.
+      }
+    });
+    byId("exit-screen").addEventListener("click", () => {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      setScreenMode(false);
+    });
+    document.addEventListener("fullscreenchange", () => {
+      if (nativeFullscreen && !document.fullscreenElement) {
+        nativeFullscreen = false;
+        setScreenMode(false);
+      }
+    });
+    window.addEventListener("resize", updateOverflow);
+    queue.addEventListener("scroll", updateOverflow, { passive: true });
+    queue.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-task]");
+      if (button) openConversation(button.dataset.task);
+    });
+    overflowButton.addEventListener("click", () => {
+      const edge = queue.getBoundingClientRect().bottom;
+      const next = Array.from(queue.querySelectorAll(".pending .task")).find((row) => row.getBoundingClientRect().top >= edge - 1);
+      if (!next) return;
+      const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth";
+      const focusTask = () => next.focus({ preventScroll: true });
+      if (behavior === "instant") {
+        queue.scrollTo({ top: next.parentElement.offsetTop, behavior });
+        focusTask();
+        return;
+      }
+      let timeoutId;
+      const finishScroll = () => {
+        clearTimeout(timeoutId);
+        focusTask();
+      };
+      queue.addEventListener("scrollend", finishScroll, { once: true });
+      timeoutId = setTimeout(() => {
+        queue.removeEventListener("scrollend", finishScroll);
+        finishScroll();
+      }, 1000);
+      queue.scrollTo({ top: next.parentElement.offsetTop, behavior });
+    });
+    for (const button of sceneButtons) {
+      button.addEventListener("click", () => selectScene(button.dataset.scene));
+    }
+    playButton.addEventListener("click", togglePlayback);
+    byId("reset").addEventListener("click", () => selectScene("parallel"));
+    byId("dismiss").addEventListener("click", () => dialog.close());
+    byId("back").addEventListener("click", () => dialog.close());
+    byId("resolve").addEventListener("click", () => {
+      changeStatus(activeTaskId, "running");
+      announce("已模拟在原会话处理，任务恢复执行。");
+      dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      if (document.activeElement === document.body || dialog.contains(document.activeElement)) focusTask(activeTaskId);
+    });
+    dialog.addEventListener("cancel", (event) => event.stopPropagation());
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !event.defaultPrevented && !dialog.open && !document.fullscreenElement && !nativeFullscreen
+        && document.documentElement.classList.contains("screen-mode")) setScreenMode(false);
+    });
+
+    selectScene("parallel");
+    if (new URLSearchParams(location.search).get("screen") === "1") setScreenMode(true);
+  </script>
+</body>
+</html>
